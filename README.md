@@ -241,11 +241,22 @@ The log may record:
 | Error | Likely cause | Solution |
 | --- | --- | --- |
 | `Missing API key` | `GEMINI_API_KEY` is not set | Set the environment variable in the active terminal |
+| `Missing API key` in PowerShell after using `set GEMINI_API_KEY=...` | `set` does not set process environment variables in PowerShell | Use `$env:GEMINI_API_KEY="YOUR_API_KEY"` instead |
+| `Permission denied` for `venv\Scripts\python.exe` | The virtual environment is being recreated while active, so its Python executable is in use | Create the environment once. If its prompt starts with `(venv)`, skip `python -m venv venv` and continue with installation or running the app |
 | `API request timed out` | The request exceeded 15 seconds | Check the network and try again |
 | `HTTP 400` | Invalid request or parameters | Verify the model name and payload configuration |
 | `Invalid API key (403/401)` | API key is missing, invalid, or unauthorized | Create or verify the key in Google AI Studio |
 | `Rate limit exceeded (429)` | Too many requests were sent | Wait before trying again |
 | `Request failed` | A network or request error occurred | Check internet connectivity and proxy settings |
+
+For PowerShell, set the key and run the application in the same terminal:
+
+```powershell
+$env:GEMINI_API_KEY="YOUR_API_KEY"
+python -m src.main
+```
+
+PowerShell's `set` command does not export a variable for Python to read with `os.getenv()`. Also, do not rerun `python -m venv venv` while that environment is active; simply use the active environment. If you open a new terminal, activate the existing environment and set the API key again.
 
 ## Deactivate the Virtual Environment
 
