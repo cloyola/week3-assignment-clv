@@ -6,7 +6,7 @@ A Python command-line application that sends text to the Google Gemini API and p
 
 - Securely reads the Gemini API key from the `GEMINI_API_KEY` environment variable.
 - Limits input text to 200 words before sending it to the API.
-- Uses the `gemini-2.5-flash` model.
+- Uses the `gemini-3.5-flash-lite` model.
 - Handles authentication, HTTP, network, rate-limit, and timeout errors.
 - Writes application events to `summarization_api.log` and the terminal.
 
@@ -153,7 +153,7 @@ These values are written in Python uppercase and are intended to remain unchange
 | Name | Current value | Purpose |
 | --- | --- | --- |
 | `MAX_WORDS` | `200` | Maximum number of words sent to Gemini |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model used for the request |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model used for the request |
 | `API_URL` | Constructed from `GEMINI_MODEL` | Full Gemini `generateContent` endpoint |
 
 `API_URL` is derived automatically:
@@ -171,11 +171,9 @@ These values control the API request inside `summarize_text()`.
 
 | Name | Type | Current value | Purpose |
 | --- | --- | --- | --- |
-| `headers` | Dictionary | `{"Content-Type": "application/json"}` | Tells Gemini that the request body uses JSON |
-| `params` | Dictionary | `{"key": api_key}` | Sends the API key as a query parameter |
+| `headers` | Dictionary | Content type and API key | Tells Gemini that the request body uses JSON and authenticates without putting the key in the URL |
 | `payload` | Dictionary | `contents` + `generationConfig` | Contains the prompt and generation settings |
 | `prompt` | String | “Summarize the following text...” | Instruction sent to the model |
-| `temperature` | Number | `0.3` | Controls response randomness; lower values are more focused |
 | `maxOutputTokens` | Integer | `150` | Maximum response length in tokens |
 | `timeout` | Integer | `15` | Maximum request time in seconds |
 
@@ -245,9 +243,12 @@ The log may record:
 | `Permission denied` for `venv\Scripts\python.exe` | The virtual environment is being recreated while active, so its Python executable is in use | Create the environment once. If its prompt starts with `(venv)`, skip `python -m venv venv` and continue with installation or running the app |
 | `API request timed out` | The request exceeded 15 seconds | Check the network and try again |
 | `HTTP 400` | Invalid request or parameters | Verify the model name and payload configuration |
+| `HTTP 404` | Model ID or endpoint was not found or is unavailable to the API key | Check the model ID and its availability for your API key |
 | `Invalid API key (403/401)` | API key is missing, invalid, or unauthorized | Create or verify the key in Google AI Studio |
 | `Rate limit exceeded (429)` | Too many requests were sent | Wait before trying again |
 | `Request failed` | A network or request error occurred | Check internet connectivity and proxy settings |
+
+The project uses `gemini-3.5-flash-lite`, the recommended replacement for the retired `gemini-2.5-flash` model. API keys are sent in the `x-goog-api-key` request header, not as URL parameters.
 
 For PowerShell, set the key and run the application in the same terminal:
 

@@ -15,7 +15,7 @@ logging.basicConfig(
 
 # Constants
 MAX_WORDS = 200
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
 
 
@@ -50,8 +50,8 @@ def summarize_text(text: str, api_key: str) -> str:
     
     headers = {
         "Content-Type": "application/json",
+        "x-goog-api-key": api_key,
     }
-    params = {"key": api_key}
     payload = {
         "contents": [
             {
@@ -61,7 +61,6 @@ def summarize_text(text: str, api_key: str) -> str:
             }
         ],
         "generationConfig": {
-            "temperature": 0.3,
             "maxOutputTokens": 150
         }
     }
@@ -71,7 +70,6 @@ def summarize_text(text: str, api_key: str) -> str:
         response = requests.post(
             API_URL,
             headers=headers,
-            params=params,
             json=payload,
             timeout=15
         )
@@ -80,6 +78,12 @@ def summarize_text(text: str, api_key: str) -> str:
         logging.info(f"API Response Status Code: {response.status_code}")
 
         # Handle specific HTTP error codes
+        if response.status_code == 404:
+            raise RuntimeError(
+                f"Gemini could not find model '{GEMINI_MODEL}' or its endpoint "
+                "(HTTP 404). Verify the model ID and that it is available to your API key."
+            )
+
         if response.status_code == 400:
             error_msg = response.json().get("error", {}).get("message", "Bad Request")
             if "API_KEY_INVALID" in str(response.text):
@@ -91,6 +95,10 @@ def summarize_text(text: str, api_key: str) -> str:
         elif response.status_code == 403:
             logging.error("Access denied: Invalid or unauthorized API key.")
             raise PermissionError("Invalid or unauthorized API key (403 Forbidden).")
+
+        elif response.status_code == 401:
+            logging.error("Authentication failed: Gemini rejected the API key.")
+            raise PermissionError("Gemini rejected the API key (401 Unauthorized).")
 
         elif response.status_code == 429:
             logging.error("Rate limit exceeded (429 Too Many Requests).")
@@ -119,9 +127,11 @@ def summarize_text(text: str, api_key: str) -> str:
     except requests.exceptions.Timeout:
         logging.error("The request to the Gemini API timed out.")
         raise TimeoutError("API request timed out. Please check your connection and try again.")
-    except requests.exceptions.RequestException as e:
-        logging.error(f"Network or request error occurred: {e}")
-        raise RuntimeError(f"Request failed: {e}")
+    except requests.exceptions.RequestException as err:
+        logging.error("Network or request error occurred (%s).", type(err).__name__)
+        raise RuntimeError(
+            "Request failed while contacting Gemini. Check your network and API configuration."
+        ) from err
 
 
 def display_result(original_len: int, was_truncated: bool, summary: str) -> None:
