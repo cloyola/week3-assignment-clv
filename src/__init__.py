@@ -1,0 +1,1 @@
+"""Gemini Text Summarization application."""
