@@ -1,137 +1,215 @@
-Gemini Text Summarizer
+# Gemini Text Summarizer
 
-A Python application that uses the Google Gemini API to automatically generate concise summaries of text.
+A Python command-line application that sends text to the Google Gemini API and prints a concise summary.
 
-The application includes:
+## Features
 
-Google Gemini API integration.
-Input text length validation (maximum 200 words).
-HTTP error and exception handling.
-Request timeout management.
-Logging for debugging and monitoring.
-Secure API key management through environment variables.
-1. Prerequisites
+- Securely reads the Gemini API key from the `GEMINI_API_KEY` environment variable.
+- Limits input text to 200 words before sending it to the API.
+- Uses the `gemini-2.5-flash` model.
+- Handles authentication, HTTP, network, rate-limit, and timeout errors.
+- Writes application events to `summarization_api.log` and the terminal.
 
-Before running the project, make sure you have:
+## Requirements
 
-Python 3.10 or higher.
-pip (Python package installer).
-A Google Gemini API Key.
+- Python 3.10 or newer
+- `pip`
+- A Google Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
 
-You can obtain your API key from:
+## Project Structure
 
-https://aistudio.google.com/apikey
-
-2. Project Structure
-
-The project follows this directory structure:
-
-text
-gemini-text-summarizer/
-│
+```text
+week3-assignment-clv/
 ├── src/
 │   ├── __init__.py
 │   └── main.py
-│
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
 └── README.md
+```
 
-File Description
-File	Description
-src/main.py	Main application code responsible for communicating with the Gemini API.
-src/__init__.py	Marks the source directory as a Python package.
-.env.example	Template for environment variable configuration.
-.gitignore	Specifies files and directories that Git should ignore.
-requirements.txt	Lists the Python dependencies required by the application.
-README.md	Project documentation and installation instructions.
-3. Clone or Download the Repository
+| File | Purpose |
+| --- | --- |
+| `src/main.py` | Application code, configuration constants, API request, and output logic |
+| `src/__init__.py` | Marks `src` as a Python package |
+| `.env.example` | Example template for the required environment variable |
+| `requirements.txt` | Python package dependencies |
+| `.gitignore` | Files and directories that Git should not track |
+| `README.md` | Installation and usage documentation |
 
-If the project is hosted on GitHub, clone the repository:
+## Installation
 
-bash
+### 1. Clone the repository
+
+```bash
 git clone <REPOSITORY_URL>
+cd week3-assignment-clv
+```
 
+Replace `<REPOSITORY_URL>` with the URL of this repository.
 
-Navigate to the project directory:
+### 2. Create and activate a virtual environment
 
-bash
-cd gemini-text-summarizer
+**Linux or macOS**
 
-4. Create a Virtual Environment
-
-It is recommended to use a virtual environment to isolate project dependencies.
-
-Linux / macOS
-bash
+```bash
 python3 -m venv venv
 source venv/bin/activate
+```
 
-Windows (Command Prompt)
-cmd
+**Windows Command Prompt**
+
+```cmd
 python -m venv venv
 venv\Scripts\activate
+```
 
-Windows (PowerShell)
-powershell
+**Windows PowerShell**
+
+```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
+```
 
-5. Install Dependencies
+### 3. Install dependencies
 
-With the virtual environment activated, run:
-
-bash
+```bash
 pip install --upgrade pip
 pip install -r requirements.txt
+```
 
+## Configure the API Key
 
-This will install the requests library, which is required to send HTTP requests to the Google Gemini API.
+The application requires `GEMINI_API_KEY`. Set it in the terminal used to run the application.
 
-6. Configure the Gemini API Key
+**Linux or macOS**
 
-The application requires a valid API key to communicate with Google Gemini.
-
-Set the GEMINI_API_KEY environment variable according to your operating system.
-
-Linux / macOS
-bash
+```bash
 export GEMINI_API_KEY="YOUR_API_KEY"
+```
 
-Windows (Command Prompt)
-cmd
+**Windows Command Prompt**
+
+```cmd
 set GEMINI_API_KEY=YOUR_API_KEY
+```
 
-Windows (PowerShell)
-powershell
+**Windows PowerShell**
+
+```powershell
 $env:GEMINI_API_KEY="YOUR_API_KEY"
+```
 
+The variable is available only in the current terminal session. Set it again when opening a new terminal.
 
-Security Note: Never hardcode your API key in the source code or commit it to a public repository.
+> Never commit an API key, place it directly in `src/main.py`, or share it publicly.
 
-7. Run the Application
+### About `.env.example`
 
-From the project's root directory, execute:
+`.env.example` documents the expected environment variable:
 
-bash
+```text
+GEMINI_API_KEY=your_gemini_api_key_here
+```
+
+The current application does not automatically load a `.env` file. It reads the variable through `os.getenv()` from the operating-system environment. Export the variable in the terminal or configure it in the Python environment/IDE run configuration.
+
+## Run the Application
+
+From the project root, run:
+
+```bash
 python -m src.main
+```
 
+The application:
 
-The application will perform the following operations:
+1. Reads `GEMINI_API_KEY`.
+2. Uses the built-in `sample_text`.
+3. Counts the words in the original text.
+4. Truncates the text to `MAX_WORDS` if necessary.
+5. Builds a summarization prompt.
+6. Sends a POST request to the Gemini API.
+7. Extracts the summary from the JSON response.
+8. Prints the original word count and summary.
 
-Load the Gemini API key from the environment variables.
-Load the sample input text.
-Calculate the original word count.
-Truncate the input if it exceeds the 200-word limit.
-Send the text to the Google Gemini API.
-Receive the generated summary.
-Display the summary in the terminal.
-8. Example Output
+## Understanding the Variables
 
-The following is an illustrative example of the expected terminal output:
+Variables determine the application's input, request settings, state, and output. They are defined in `src/main.py`.
 
-text
+### Environment variable
+
+| Name | Location | Required | Default | Purpose |
+| --- | --- | --- | --- | --- |
+| `GEMINI_API_KEY` | Operating-system environment | Yes | None | Authenticates the application with the Gemini API |
+
+The application exits with an error if this value is missing or if Gemini rejects it. If the key is left unset, `load_api_key()` raises `ValueError`.
+
+### Module-level constants
+
+These values are written in Python uppercase and are intended to remain unchanged during a normal run.
+
+| Name | Current value | Purpose |
+| --- | --- | --- |
+| `MAX_WORDS` | `200` | Maximum number of words sent to Gemini |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model used for the request |
+| `API_URL` | Constructed from `GEMINI_MODEL` | Full Gemini `generateContent` endpoint |
+
+`API_URL` is derived automatically:
+
+```text
+https://generativelanguage.googleapis.com/v1beta/models/
+{GEMINI_MODEL}:generateContent
+```
+
+Changing `GEMINI_MODEL` changes the model name in `API_URL`.
+
+### Request configuration variables
+
+These values control the API request inside `summarize_text()`.
+
+| Name | Type | Current value | Purpose |
+| --- | --- | --- | --- |
+| `headers` | Dictionary | `{"Content-Type": "application/json"}` | Tells Gemini that the request body uses JSON |
+| `params` | Dictionary | `{"key": api_key}` | Sends the API key as a query parameter |
+| `payload` | Dictionary | `contents` + `generationConfig` | Contains the prompt and generation settings |
+| `prompt` | String | “Summarize the following text...” | Instruction sent to the model |
+| `temperature` | Number | `0.3` | Controls response randomness; lower values are more focused |
+| `maxOutputTokens` | Integer | `150` | Maximum response length in tokens |
+| `timeout` | Integer | `15` | Maximum request time in seconds |
+
+### Runtime variables
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `api_key` | `str` | Secret key returned by `load_api_key()` |
+| `sample_text` | `str` | Built-in text supplied to the summarizer |
+| `original_word_count` | `int` | Number of words in `sample_text` before truncation |
+| `processed_text` | `str` | Text that is actually sent to Gemini; it may be truncated |
+| `was_truncated` | `bool` | `True` when the text exceeded `MAX_WORDS`; otherwise `False` |
+| `summary` | `str` | Generated summary returned by the API |
+| `response` | `requests.Response` | HTTP response object returned by `requests.post()` |
+| `data` | `dict` | Parsed JSON response body |
+
+Some of these names exist only inside a function and are not available outside that function. For example, `api_key` is a local variable in `main()`, while `MAX_WORDS` is defined at module level.
+
+### How text truncation works
+
+`truncate_text(text, max_words)` splits text on whitespace and keeps at most `max_words` words:
+
+```python
+words = text.split()
+```
+
+- Input with 200 words or fewer is unchanged.
+- Input with more than 200 words keeps the first 200 words.
+- `was_truncated` becomes `True` when truncation occurs.
+- Only the original word count is displayed; the displayed count is not replaced by the truncated count.
+
+## Example Output
+
+```text
 ============================================================
                  GEMINI TEXT SUMMARIZATION
 ============================================================
@@ -141,95 +219,74 @@ SUMMARY:
 
 Artificial Intelligence and LLMs are transforming
 software development through APIs such as Google Gemini.
-Developers must consider security, cost optimization,
-input limits and error handling when integrating these
-services into production applications.
 ============================================================
+```
 
+The generated summary may vary between requests.
 
-The actual summary may vary depending on the response generated by Gemini.
+## Logging and Troubleshooting
 
-9. Logging and Troubleshooting
+The application creates `summarization_api.log` in the current working directory and also prints informational messages to the terminal.
 
-The application automatically generates a log file:
+The log may record:
 
-text
-summarization_api.log
+- Requests sent to Gemini
+- HTTP response status codes
+- Authentication failures
+- Network failures
+- Rate-limit errors
+- Request timeouts
+- Debug details about API responses
 
+| Error | Likely cause | Solution |
+| --- | --- | --- |
+| `Missing API key` | `GEMINI_API_KEY` is not set | Set the environment variable in the active terminal |
+| `API request timed out` | The request exceeded 15 seconds | Check the network and try again |
+| `HTTP 400` | Invalid request or parameters | Verify the model name and payload configuration |
+| `Invalid API key (403/401)` | API key is missing, invalid, or unauthorized | Create or verify the key in Google AI Studio |
+| `Rate limit exceeded (429)` | Too many requests were sent | Wait before trying again |
+| `Request failed` | A network or request error occurred | Check internet connectivity and proxy settings |
 
-This file records relevant application events, including:
+## Deactivate the Virtual Environment
 
-Requests sent to the Gemini API.
-HTTP response status codes.
-Authentication errors.
-Network connectivity issues.
-API rate limit errors.
-Request timeout exceptions.
-
-The log file is created in the current working directory.
-
-Common Errors
-Error	Possible Cause	Solution
-Missing API key	GEMINI_API_KEY is not configured.	Set the environment variable.
-HTTP 400	Invalid request or parameters.	Check the API request configuration.
-HTTP 403	Invalid or unauthorized API key.	Verify your API key and permissions.
-HTTP 429	API rate limit exceeded.	Wait before submitting another request.
-Timeout	API request took too long.	Check your internet connection and try again.
-10. Deactivate the Virtual Environment
-
-When you finish working with the application, deactivate the virtual environment:
-
-bash
+```bash
 deactivate
+```
 
+This command works with the virtual environments described above.
 
-This command works on Linux, macOS, and Windows.
+## Quick Start
 
-11. Quick Start
+**Linux/macOS**
 
-For Linux / macOS users, the complete installation and execution sequence is:
-
-bash
-# Navigate to the project directory
-cd gemini-text-summarizer
-
-# Create a virtual environment
+```bash
+cd week3-assignment-clv
 python3 -m venv venv
-
-# Activate the virtual environment
 source venv/bin/activate
-
-# Upgrade pip
 pip install --upgrade pip
-
-# Install dependencies
 pip install -r requirements.txt
-
-# Configure the Gemini API key
 export GEMINI_API_KEY="YOUR_API_KEY"
-
-# Run the application
 python -m src.main
+```
 
-12. Technologies Used
-Technology	Purpose
-Python	Main programming language
-Requests	HTTP communication with the Gemini API
-Google Gemini API	AI-powered text summarization
-Logging	Application monitoring and debugging
-JSON	Data exchange format
-13. Configuration
+**Windows PowerShell**
 
-The application uses the following configuration parameters:
+```powershell
+cd week3-assignment-clv
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+$env:GEMINI_API_KEY="YOUR_API_KEY"
+python -m src.main
+```
 
-Parameter	Value	Description
-GEMINI_MODEL	gemini-2.5-flash	Gemini model used for summarization.
-MAX_WORDS	200	Maximum number of input words.
-temperature	0.3	Controls response generation variability.
-maxOutputTokens	150	Maximum number of tokens generated in the response.
-timeout	15 seconds	Maximum HTTP request waiting time.
+## Technologies
 
-Project: Gemini Text Summarizer
-Version: 1.0.0
-Language: Python
-API Provider: Google Gemini
+| Technology | Purpose |
+| --- | --- |
+| Python | Application programming language |
+| `requests` | Sends HTTP requests to the Gemini API |
+| Google Gemini API | Generates the text summary |
+| Python `logging` | Records application events |
+| JSON | Formats requests and parses responses |
